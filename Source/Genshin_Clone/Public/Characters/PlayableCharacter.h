@@ -54,6 +54,7 @@ private:
 
 	// [지상이동-04] 우클릭 시작 요청과 유지 입력 해제를 전달한다.
 	void RequestDash();
+	void UpdateSprintHold(const struct FInputActionInstance& InputActionInstance);
 	void ReleaseSprintInput();
 	void ClearMovementInputDirection();
 

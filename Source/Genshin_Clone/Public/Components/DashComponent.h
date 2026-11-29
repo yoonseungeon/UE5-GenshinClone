@@ -18,10 +18,13 @@ public:
 	// [지상이동-06] 지상·재입력·쿨타임 조건을 통과한 대시 요청을 승인한다.
 	bool TryStartDash(float RestartDelaySeconds);
 
-	// [지상이동-04] 우클릭 유지 입력은 시작 승인 여부와 독립적으로 저장한다.
-	void SetSprintInputHeld(bool bHeld) { bSprintInputHeld = bHeld; }
-	bool IsSprintInputHeld() const { return bSprintInputHeld; }
 	int32 GetDashRequestId() const { return DashRequestId; }
+
+	// [스프린트-02] 승인된 우클릭의 유지 시간으로 Sprint 선택을 확정한다.
+	void SelectSprintAfterHold(float InputHeldTime, bool bHasMovementInput);
+	void FinishSprintInput();
+	void ClearSprintSelection();
+	bool IsSprintSelected() const { return bSprintSelected; }
 
 protected:
 	// [지상이동-02] 소유 캐릭터와 CharacterMovement의 필수 구성을 한 번 확인한다.
@@ -39,9 +42,6 @@ private:
 	// 승인할 때 증가하며 애님 인스턴스가 새 시작 요청을 구분한다.
 	int32 DashRequestId = 0;
 
-	// 우클릭 유지 여부이며 대시 시작 승인 여부와 독립적이다.
-	bool bSprintInputHeld = false;
-
 	// 연속 대시의 첫 번째 승인 기록이 있다.
 	bool bHasFirstDash = false;
 
@@ -53,4 +53,15 @@ private:
 
 	// 연속 대시 쿨타임이 끝나는 게임 시각이다.
 	double DashCooldownEnd = 0.0;
+
+
+	// [스프린트-02] Sprint를 선택하기 위한 입력 유지 시간이다.
+	UPROPERTY(EditDefaultsOnly, Category = "Dash|Sprint", meta = (Units = "s"))
+	float SprintHoldTime = 0.2f;
+
+	// 우클릭을 놓아도 유지할 Sprint 선택이다.
+	bool bSprintSelected = false;
+
+	// 이번에 승인된 입력의 홀드 판정이 아직 끝나지 않았다.
+	bool bSprintHoldPending = false;
 };

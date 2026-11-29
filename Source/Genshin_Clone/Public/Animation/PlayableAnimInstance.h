@@ -65,8 +65,9 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Animation|Locomotion")
 	bool bIsMovingOnGround = false;
 
+	// [스프린트-02] 대시 이후 Sprint를 유지하기로 선택했는지 나타낸다.
 	UPROPERTY(BlueprintReadOnly, Category = "Animation|Locomotion")
-	bool bSprintInputHeld = false;
+	bool bSprintSelected = false;
 
 	// 각 상태의 Bool 블렌드에서 해당 필드만 읽는다. 참이면 미러 클립이다.
 	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Locomotion")

@@ -67,7 +67,8 @@ void UPlayableAnimInstance::NativeUpdateAnimation(float DeltaTime)
 	bIsFalling = PlayableMovementComponent->IsFalling();
 
 	const UDashComponent* DashComponent = PlayableCharacter->GetDashComponent();
-	bSprintInputHeld = DashComponent->IsSprintInputHeld();
+	// [스프린트-02] 컴포넌트의 Sprint 선택을 애님 그래프에 전달한다.
+	bSprintSelected = DashComponent->IsSprintSelected();
 	DashRequest.SnapshotId = DashComponent->GetDashRequestId();
 
 	if (!bIsMovingOnGround)
@@ -190,9 +191,10 @@ void UPlayableAnimInstance::PrepareLandingAfterDropDown()
 // [점프-10] Landing 진입 시 현재 이동·Sprint 유지 입력으로 착지 종류를 한 번 선택한다.
 void UPlayableAnimInstance::SelectLandingClip()
 {
+	// [스프린트-02] 현재 이동 입력과 Sprint 선택으로 착지 종류를 고른다.
 	if (!bHasMovementInput)
 		SelectedLandingClipType = ELandingClipType::Standing;
-	else if (bSprintInputHeld)
+	else if (bSprintSelected)
 		SelectedLandingClipType = ELandingClipType::Sprint;
 	else
 		SelectedLandingClipType = ELandingClipType::Run;

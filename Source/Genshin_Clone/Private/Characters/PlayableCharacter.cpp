@@ -86,8 +86,9 @@ void APlayableCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	EnhancedInputComponent->BindAction(JumpInputAction, ETriggerEvent::Started, this, &ACharacter::Jump);
 	EnhancedInputComponent->BindAction(JumpInputAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 
-	// [지상이동-03] 우클릭 시작은 대시 요청으로, 해제·취소는 Sprint 유지 입력 해제로 연결한다.
+	// [스프린트-02] 우클릭 시작·유지·종료를 대시 요청과 홀드 판정에 연결한다.
 	EnhancedInputComponent->BindAction(DashInputAction, ETriggerEvent::Started, this, &APlayableCharacter::RequestDash);
+	EnhancedInputComponent->BindAction(DashInputAction, ETriggerEvent::Triggered, this, &APlayableCharacter::UpdateSprintHold);
 	EnhancedInputComponent->BindAction(DashInputAction, ETriggerEvent::Completed, this, &APlayableCharacter::ReleaseSprintInput);
 	EnhancedInputComponent->BindAction(DashInputAction, ETriggerEvent::Canceled, this, &APlayableCharacter::ReleaseSprintInput);
 
@@ -135,8 +136,6 @@ void APlayableCharacter::Look(const FInputActionValue& Value)
 // [지상이동-04] 우클릭 유지를 먼저 저장하고 현재 애님 인스턴스에 SprintStart 시작을 요청한다.
 void APlayableCharacter::RequestDash()
 {
-	// 우클릭이 눌려 있다는 사실을 저장
-	DashComponent->SetSprintInputHeld(true);
 	UPlayableAnimInstance* PlayableAnimInstance = Cast<UPlayableAnimInstance>(GetMesh()->GetAnimInstance());
 	if (!PlayableAnimInstance)
 		return;
@@ -145,14 +144,21 @@ void APlayableCharacter::RequestDash()
 	PlayableAnimInstance->RequestSprintStart();
 }
 
-// [지상이동-04] 우클릭 해제·취소 시 Sprint 유지 입력을 끈다.
-void APlayableCharacter::ReleaseSprintInput()
+// [스프린트-02] 입력 경과 시간과 현재 이동 입력 유무를 홀드 판정에 전달한다.
+void APlayableCharacter::UpdateSprintHold(const FInputActionInstance& InputActionInstance)
 {
-	DashComponent->SetSprintInputHeld(false);
+	DashComponent->SelectSprintAfterHold(InputActionInstance.GetElapsedTime(), !MovementInputDirection.IsNearlyZero());
 }
 
-// [지상이동-03] 이동키를 놓으면 캐릭터의 이동 입력 방향을 0으로 만든다.
+// [지상이동-04] 우클릭 해제·취소 시 기존 입력값을 끄고 홀드 판정을 끝낸다.
+void APlayableCharacter::ReleaseSprintInput()
+{
+	DashComponent->FinishSprintInput();
+}
+
+// [지상이동-03] 이동키를 놓으면 이동 입력과 Sprint 선택을 해제한다.
 void APlayableCharacter::ClearMovementInputDirection()
 {
 	MovementInputDirection = FVector::ZeroVector;
+	DashComponent->ClearSprintSelection();
 }

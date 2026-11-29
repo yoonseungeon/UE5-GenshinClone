@@ -25,6 +25,9 @@ void UDashComponent::BeginPlay()
 // [지상이동-06] 시작 요청을 승인하고 실행 번호·재입력 잠금·연속 대시 이력을 갱신한다.
 bool UDashComponent::TryStartDash(float RestartDelaySeconds)
 {
+	// [스프린트-02] 이번 요청이 거절되면 홀드로 Sprint를 선택할 수 없게 한다.
+	bSprintHoldPending = false;
+
 	const double CurrentGameSeconds = GetWorld()->GetTimeSeconds();
 	if (CurrentGameSeconds < DashUnlockTime || CurrentGameSeconds < DashCooldownEnd)
 		return false;
@@ -33,6 +36,10 @@ bool UDashComponent::TryStartDash(float RestartDelaySeconds)
 	UCharacterMovementComponent* CharacterMovement = OwnerCharacter->GetCharacterMovement();
 	if (!CharacterMovement->IsMovingOnGround())
 		return false;
+
+	// [스프린트-02] 승인된 새 대시는 Sprint 선택을 지우고 홀드 판정을 기다린다.
+	bSprintSelected = false;
+	bSprintHoldPending = true;
 
 	DashRequestId = (DashRequestId == MAX_int32) ? 1 : DashRequestId + 1;
 	DashUnlockTime = CurrentGameSeconds + RestartDelaySeconds;
@@ -50,4 +57,27 @@ bool UDashComponent::TryStartDash(float RestartDelaySeconds)
 		SecondDashDeadline = CurrentGameSeconds + SecondDashTimeLimit;
 	}
 	return true;
+}
+
+// [스프린트-02] 승인된 입력이 홀드 기준에 도달하면 Sprint 선택을 한 번 확정한다.
+void UDashComponent::SelectSprintAfterHold(float InputHeldTime, bool bHasMovementInput)
+{
+	if (!bSprintHoldPending || InputHeldTime < SprintHoldTime)
+		return;
+
+	bSprintHoldPending = false;
+	bSprintSelected = bHasMovementInput;
+}
+
+// 우클릭 입력이 끝나도 이미 선택한 Sprint는 유지한다.
+void UDashComponent::FinishSprintInput()
+{
+	bSprintHoldPending = false;
+}
+
+// 이동 입력 해제나 Sprint 종료 시 선택과 홀드 판정을 함께 끈다.
+void UDashComponent::ClearSprintSelection()
+{
+	bSprintSelected = false;
+	bSprintHoldPending = false;
 }
