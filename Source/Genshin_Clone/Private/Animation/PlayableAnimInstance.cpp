@@ -206,7 +206,7 @@ void UPlayableAnimInstance::SelectJumpFromLanding()
 	else
 		SelectedJumpClipType = EJumpClipType::Run;
 
-	SelectedVariants.bJumpIsMirrored = (SelectedJumpClipType != EJumpClipType::Standing) && SelectedVariants.bLandingIsMirrored;
+	SelectedVariants.bJumpIsMirrored = (SelectedJumpClipType != EJumpClipType::Standing) && !SelectedVariants.bLandingIsMirrored;
 	bNextLandingIsMirrored = (SelectedJumpClipType != EJumpClipType::Standing) && SelectedVariants.bJumpIsMirrored;
 }
 
