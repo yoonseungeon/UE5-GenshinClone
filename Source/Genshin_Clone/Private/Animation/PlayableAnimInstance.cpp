@@ -27,6 +27,9 @@ void UPlayableAnimInstance::NativeBeginPlay()
 	if (!PlayableCharacter)
 		return;
 
+	// [점프-18] 외부 상태머신의 조회 인덱스를 저장한다.
+	LocomotionMachineIndex = GetStateMachineIndex(TEXT("Locomotion"));
+	checkf(LocomotionMachineIndex != INDEX_NONE, TEXT("Locomotion 상태머신을 찾을 수 없습니다."));
 	// [점프-09] 지상 상태머신의 조회 인덱스를 저장한다.
 	GroundedMovementMachineIndex = GetStateMachineIndex(TEXT("GroundedMovement"));
 	checkf(GroundedMovementMachineIndex != INDEX_NONE, TEXT("GroundedMovement 상태머신을 찾을 수 없습니다."));
@@ -140,15 +143,25 @@ bool UPlayableAnimInstance::DoesCurveSelectMirroredClip(FName CurveName) const
 {
 	float CurveValue = 0.0f;
 	const bool bHasCurveValue = GetCurveValue(CurveName, CurveValue);
-	checkf(bHasCurveValue, TEXT("필수 애니메이션 커브 '%s'를 읽을 수 없습니다."), *CurveName.ToString());
+	if (!bHasCurveValue)
+	{
+		// [점프-18] 커브 누락 순간의 외부·지상 상태와 선택 종류를 기록한다.
+		const FName LocomotionState = GetCurrentStateName(LocomotionMachineIndex);
+		const FName GroundedState = GetCurrentStateName(GroundedMovementMachineIndex);
+		checkf(bHasCurveValue, TEXT("필수 애니메이션 커브 '%s'를 읽을 수 없습니다. LocomotionIndex=%d Outer=%s Grounded=%s JumpType=%d LandingType=%d"),
+			*CurveName.ToString(), LocomotionMachineIndex, *LocomotionState.ToString(), *GroundedState.ToString(),
+			static_cast<int32>(SelectedJumpClipType), static_cast<int32>(SelectedLandingClipType));
+	}
 	return CurveValue > 0.0f;
 }
 
-// [점프-09] 현재 지상 상태 이름에 따라 이번 Jump 애니메이션 종류를 고정한다.
-void UPlayableAnimInstance::SelectJumpClip(bool bHasMovementInputAtJump)
+// [점프-18] Grounded에서 Jump로 나가기 전에 종류와 원본·미러를 선택한다.
+void UPlayableAnimInstance::SelectJumpFromGrounded()
 {
-	const FName GroundedStateName = GetCurrentStateName(GroundedMovementMachineIndex);
+	if (!bIsRootMotionJumpActive)
+		return;
 
+	const FName GroundedStateName = GetCurrentStateName(GroundedMovementMachineIndex);
 	if (GroundedStateName == TEXT("Standby"))
 	{
 		SelectedJumpClipType = EJumpClipType::Standing;
@@ -163,14 +176,13 @@ void UPlayableAnimInstance::SelectJumpClip(bool bHasMovementInputAtJump)
 	}
 	else if (GroundedStateName == TEXT("RunStop") || GroundedStateName == TEXT("SprintStop"))
 	{
-		SelectedJumpClipType = bHasMovementInputAtJump ? EJumpClipType::Run : EJumpClipType::Standing;
+		SelectedJumpClipType = bHasMovementInput ? EJumpClipType::Run : EJumpClipType::Standing;
 	}
 	else
 	{
 		checkf(false, TEXT("점프 종류가 정의되지 않은 지상 상태입니다: %s"), *GroundedStateName.ToString());
 	}
 
-	// [점프-12] 선택한 Jump 종류에 맞춰 원본·미러를 한 번 고정한다.
 	if (SelectedJumpClipType == EJumpClipType::Standing)
 		SelectedVariants.bJumpIsMirrored = false;
 	else if (SelectedJumpClipType == EJumpClipType::Run)
@@ -178,7 +190,23 @@ void UPlayableAnimInstance::SelectJumpClip(bool bHasMovementInputAtJump)
 	else
 		SelectedVariants.bJumpIsMirrored = DoesCurveSelectMirroredClip(RunStopVariantCurveName);
 
-	// [점프-13] 제자리 Jump는 원본, 이동 Jump는 Jump와 같은 원본·미러로 착지를 예약한다.
+	bNextLandingIsMirrored = (SelectedJumpClipType != EJumpClipType::Standing) && SelectedVariants.bJumpIsMirrored;
+}
+
+// [점프-18] Landing에서 Jump로 나갈 때 현재 입력과 착지 선택으로 재점프 클립을 고른다.
+void UPlayableAnimInstance::SelectJumpFromLanding()
+{
+	if (!bIsRootMotionJumpActive)
+		return;
+
+	if (!bHasMovementInput)
+		SelectedJumpClipType = EJumpClipType::Standing;
+	else if (bSprintSelected)
+		SelectedJumpClipType = EJumpClipType::Sprint;
+	else
+		SelectedJumpClipType = EJumpClipType::Run;
+
+	SelectedVariants.bJumpIsMirrored = (SelectedJumpClipType != EJumpClipType::Standing) && SelectedVariants.bLandingIsMirrored;
 	bNextLandingIsMirrored = (SelectedJumpClipType != EJumpClipType::Standing) && SelectedVariants.bJumpIsMirrored;
 }
 
@@ -188,9 +216,20 @@ void UPlayableAnimInstance::PrepareLandingAfterDropDown()
 	bNextLandingIsMirrored = false;
 }
 
+// [점프-18] 공중 애니메이션에서 발생한 착지를 Landing 진입까지 보관한다.
+void UPlayableAnimInstance::RecordLandingEvent()
+{
+	const FName LocomotionState = GetCurrentStateName(LocomotionMachineIndex);
+	if (LocomotionState == TEXT("Jump") || LocomotionState == TEXT("DropDown"))
+		bHasPendingLanding = true;
+}
+
 // [점프-10] Landing 진입 시 현재 이동·Sprint 유지 입력으로 착지 종류를 한 번 선택한다.
 void UPlayableAnimInstance::SelectLandingClip()
 {
+	// [점프-18] Landing에 진입했으므로 저장한 착지 기록을 지운다.
+	bHasPendingLanding = false;
+
 	// [스프린트-02] 현재 이동 입력과 Sprint 선택으로 착지 종류를 고른다.
 	if (!bHasMovementInput)
 		SelectedLandingClipType = ELandingClipType::Standing;

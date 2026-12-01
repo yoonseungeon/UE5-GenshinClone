@@ -40,8 +40,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Animation|Locomotion", meta = (BlueprintThreadSafe))
 	void SelectSprintStopClip();
 
-	// [점프-09] 점프 직전 지상 상태와 입력으로 이번 Jump 애니메이션을 선택한다.
-	void SelectJumpClip(bool bHasMovementInputAtJump);
+	// [점프-18] Jump 진입 전에 출발 상태에 맞는 클립을 선택한다.
+	UFUNCTION(BlueprintCallable, Category = "Animation|Locomotion", meta = (BlueprintThreadSafe))
+	void SelectJumpFromGrounded();
+
+	UFUNCTION(BlueprintCallable, Category = "Animation|Locomotion", meta = (BlueprintThreadSafe))
+	void SelectJumpFromLanding();
 
 	// [점프-10] 착지 상태 진입 시 이동·Sprint 유지 입력으로 클립을 선택한다.
 	UFUNCTION(BlueprintCallable, Category = "Animation|Locomotion", meta = (BlueprintThreadSafe))
@@ -50,6 +54,9 @@ public:
 	// [점프-13] DropDown 이후의 착지는 원본으로 예약한다.
 	UFUNCTION(BlueprintCallable, Category = "Animation|Locomotion", meta = (BlueprintThreadSafe))
 	void PrepareLandingAfterDropDown();
+
+	// [점프-18] Jump·DropDown에서 발생한 착지를 기록한다.
+	void RecordLandingEvent();
 
 protected:
 	// [지상이동-02] 그래프 초기화 전에 RunCycle의 일반 출발 위치를 초기화한다.
@@ -64,6 +71,10 @@ protected:
 
 	UPROPERTY(BlueprintReadOnly, Category = "Animation|Locomotion")
 	bool bIsMovingOnGround = false;
+
+	// [점프-18] 아직 Landing 진입에 반영하지 않은 착지 기록이다.
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Animation|Locomotion")
+	bool bHasPendingLanding = false;
 
 	// [스프린트-02] 대시 이후 Sprint를 유지하기로 선택했는지 나타낸다.
 	UPROPERTY(BlueprintReadOnly, Category = "Animation|Locomotion")
@@ -126,6 +137,7 @@ private:
 	FDashRequestState DashRequest;
 
 	int32 GroundedMovementMachineIndex = INDEX_NONE;
+	int32 LocomotionMachineIndex = INDEX_NONE;
 
 	// [점프-13] 다음 Landing에서 확정할 원본·미러 예약값이다.
 	bool bNextLandingIsMirrored = false;

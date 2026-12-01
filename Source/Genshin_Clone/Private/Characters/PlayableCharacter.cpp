@@ -96,13 +96,14 @@ void APlayableCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	EnhancedInputComponent->BindAction(MoveInputAction, ETriggerEvent::Canceled, this, &APlayableCharacter::ClearMovementInputDirection);
 }
 
-// [점프-09] 엔진이 DoJump()의 반환값을 보고 점프가 성공했다고 판단하면 호출
-void APlayableCharacter::OnJumped_Implementation()
+// [점프-18] 실제 착지를 다음 애니메이션 업데이트까지 보관하도록 전달한다.
+void APlayableCharacter::Landed(const FHitResult& Hit)
 {
-	Super::OnJumped_Implementation();
+	Super::Landed(Hit);
 
-	UPlayableAnimInstance* PlayableAnimInstance = CastChecked<UPlayableAnimInstance>(GetMesh()->GetAnimInstance());
-	PlayableAnimInstance->SelectJumpClip(!MovementInputDirection.IsNearlyZero());
+	UPlayableAnimInstance* PlayableAnimInstance = Cast<UPlayableAnimInstance>(GetMesh()->GetAnimInstance());
+	if (PlayableAnimInstance)
+		PlayableAnimInstance->RecordLandingEvent();
 }
 
 // [입력-04] 카메라 기준 입력을 월드 방향으로 바꾸고 캐릭터 이동에 전달한다.

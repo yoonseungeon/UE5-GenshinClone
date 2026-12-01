@@ -24,8 +24,8 @@ public:
 protected:
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
-	// [점프-09] 점프가 성공했을 때 애니메이션 종류를 선택한다.
-	virtual void OnJumped_Implementation() override;
+	// [점프-18] 실제 착지 사실을 애님 인스턴스에 전달한다.
+	virtual void Landed(const FHitResult& Hit) override;
 
 private:
 	// Cameras
