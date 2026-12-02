@@ -106,7 +106,7 @@ void UPlayableAnimInstance::SelectSprintBSClip()
 
 	// [점프-15] SprintBS 이후 SprintCycle의 선택과 시작 시각을 준비한다.
 	VariantPlan.bSprintCycleIsMirrored = SelectedVariants.bSprintBSIsMirrored;
-	StartTimes.SprintCycle = SprintCycleAfterSprintBSStartTime;
+	StartTimes.SprintCycle = TimingSettings.SprintCycleAfterSprintBSStartTime - TransitionBlendTime;
 }
 
 // Sprint 진입에서 SprintBS와 같은 원본·미러의 SprintCycle을 고른다.
@@ -115,12 +115,12 @@ void UPlayableAnimInstance::SelectSprintCycleClip()
 	SelectedVariants.bSprintCycleIsMirrored = VariantPlan.bSprintCycleIsMirrored;
 }
 
-// SprintToRun 진입에서 SprintBS 반대의 원본·미러를 고르고 이후 RunCycle 선택과 시작 위치를 준비한다.
+// [지상이동-10] SprintBS 반대의 SprintToRun을 고르고 기준 시각에서 보간 시간을 빼 RunCycle 시작 시각을 준비한다.
 void UPlayableAnimInstance::SelectSprintToRunClip()
 {
 	SelectedVariants.bSprintToRunIsMirrored = !SelectedVariants.bSprintBSIsMirrored;
 	VariantPlan.bRunCycleIsMirrored = SelectedVariants.bSprintToRunIsMirrored;
-	StartTimes.RunCycle = RunCycleAfterSprintToRunStartTime;
+	StartTimes.RunCycle = TimingSettings.RunCycleAfterSprintToRunStartTime - TransitionBlendTime;
 }
 
 // SprintStop 진입 순간의 커브로 정지 클립을 고르고 다음 이동 계획을 갱신한다.
@@ -250,18 +250,18 @@ void UPlayableAnimInstance::SelectLandingClip()
 	else if (SelectedLandingClipType == ELandingClipType::Run)
 	{
 		VariantPlan.bRunCycleIsMirrored = SelectedVariants.bLandingIsMirrored;
-		StartTimes.RunCycle = RunCycleAfterRunLandingStartTime;
+		StartTimes.RunCycle = TimingSettings.RunCycleAfterRunLandingStartTime - TransitionBlendTime;
 	}
 	else
 	{
 		VariantPlan.bRunCycleIsMirrored = SelectedVariants.bLandingIsMirrored;
-		StartTimes.RunCycle = RunCycleAfterSprintLandingStartTime;
+		StartTimes.RunCycle = TimingSettings.RunCycleAfterSprintLandingStartTime - TransitionBlendTime;
 	}
 
 	// [점프-15] Sprint 착지 이후 SprintCycle의 선택과 시작 시각을 준비한다.
 	if (SelectedLandingClipType == ELandingClipType::Sprint)
 	{
 		VariantPlan.bSprintCycleIsMirrored = SelectedVariants.bLandingIsMirrored;
-		StartTimes.SprintCycle = SprintCycleAfterSprintLandingStartTime;
+		StartTimes.SprintCycle = TimingSettings.SprintCycleAfterSprintLandingStartTime - TransitionBlendTime;
 	}
 }

@@ -88,28 +88,16 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Locomotion")
 	FLocomotionStartTimes StartTimes;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
-	float RunCycleAfterSprintToRunStartTime = 31.0f / 60.0f - 0.1f;
-
-	// [점프-14] Run·Sprint 착지 이후 RunCycle의 시작 시각이다.
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
-	float RunCycleAfterRunLandingStartTime = 25.0f / 60.0f;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
-	float RunCycleAfterSprintLandingStartTime = 2.0f / 60.0f;
-
-	// [점프-15] SprintBS·Sprint 착지 이후 SprintCycle의 시작 시각이다.
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
-	float SprintCycleAfterSprintBSStartTime = 17.0f / 60.0f;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
-	float SprintCycleAfterSprintLandingStartTime = 22.0f / 60.0f;
+	// [지상이동-10] 경로별 Cycle 시작 기준 시각 설정이다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing")
+	FLocomotionTimingSettings TimingSettings;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing")
 	FLocomotionTransitionTimes TransitionTimes;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
 	float TransitionBlendTime = 0.1f;
+
 
 	// [점프-07] AnimGraph에 전달할 루트 점프와 중력 낙하 여부다.
 	UPROPERTY(BlueprintReadOnly, Category = "Animation|Locomotion")
@@ -128,6 +116,7 @@ private:
 	void UpdateMovementVariantPlan(bool bStopIsMirrored);
 	bool DoesCurveSelectMirroredClip(FName CurveName) const;
 
+private:
 	UPROPERTY(EditDefaultsOnly, Category = "Animation|Curves")
 	FName RunStopVariantCurveName = TEXT("RunStopVariant");
 

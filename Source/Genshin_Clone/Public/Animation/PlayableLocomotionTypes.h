@@ -72,6 +72,31 @@ struct GENSHIN_CLONE_API FLocomotionVariants
 	bool bLandingIsMirrored = false;
 };
 
+// [지상이동-10] 보간이 끝날 때의 Cycle 기준 시각을 묶는다.
+USTRUCT(BlueprintType)
+struct GENSHIN_CLONE_API FLocomotionTimingSettings
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
+	float RunCycleAfterSprintToRunStartTime = 31.0f / 60.0f;
+
+	// [점프-14] Run·Sprint 착지 이후 RunCycle의 시작 기준 시각이다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
+	float RunCycleAfterRunLandingStartTime = 31.0f / 60.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
+	float RunCycleAfterSprintLandingStartTime = 8.0f / 60.0f;
+
+	// [점프-15] SprintBS·Sprint 착지 이후 SprintCycle의 시작 기준 시각이다.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
+	float SprintCycleAfterSprintBSStartTime = 23.0f / 60.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Animation|Timing", meta = (Units = "s"))
+	float SprintCycleAfterSprintLandingStartTime = 28.0f / 60.0f;
+
+};
+
 // 애니메이션 노드가 초기화되기 전에 준비하는 시작 위치다.
 USTRUCT(BlueprintType)
 struct GENSHIN_CLONE_API FLocomotionStartTimes
